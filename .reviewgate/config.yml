@@ -1,0 +1,115 @@
+# ReviewGate — review config for shop-android. Versioned through the pull request; the bot reads it on every run.
+version: 1
+language: en
+preset: android
+severity_gate: critical  # 🔴 critical blocks the merge (check run); warning/comment do not
+tests: optional
+
+# The review scheme is an ensemble: two independent generators from different vendors + an arbiter. Pricier than
+# the plain scheme, but it catches what one model misses; the arbiter collapses duplicates and judges the merged
+# list against the team's standards.
+llm:
+  model: claude-sonnet-5          # primary generator
+  extra_generators:               # ensemble: a second generator from another vendor (multi-vendor)
+    - backend: deepseek           # DeepSeek from the installation env — an independent view, cheap
+      model: deepseek-v4-pro
+  arbiter:                        # the arbiter — the strongest model rules on the merged findings
+    model: claude-opus-4-8
+
+  full_file_context: true         # full files plus imported neighbours, not only the diff
+  environment_context: true       # stack versions in the prompt
+
+diagnostics: true
+committable_suggestions: true
+
+cost:
+  show: true
+  currency: "$"
+  models:
+    claude-fable-5:    { input: 10, output: 50 }
+    claude-opus-4-8:   { input: 5,  output: 25 }
+    claude-sonnet-5:   { input: 3,  output: 15 }
+    claude-sonnet-4-6: { input: 3,  output: 15 }
+    claude-haiku-4-5:  { input: 1,  output: 5 }
+    deepseek-v4-pro:   { input: 0.5, output: 2 }
+
+reply:
+  enabled: true
+  max_replies_per_thread: 3
+
+integration_branches:
+  - main
+  - "release/**"
+
+# Team rules = only what ktlint/detekt/Android Lint does NOT catch. The id lands in the ruleId
+# and (ADR-XXX) points at our own canon in docs/adr.
+rules:
+  # ── Layers ──
+  - id: state-through-viewmodel
+    description: "A screen receives data and actions only through a ViewModel. A Composable never reaches for the repository, the data layer or Retrofit directly and never creates a repository itself (ADR-001)."
+    severity: critical
+  - id: network-only-in-data-layer
+    description: "Network calls live only in the data layer (api/repository). A ViewModel or a Composable never reaches for the Retrofit interface directly (ADR-001)."
+    severity: critical
+
+  # ── Coroutines and the lifecycle ──
+  - id: no-leaking-coroutine
+    description: "Coroutines are launched in viewModelScope (ViewModel) or through LaunchedEffect/rememberCoroutineScope (Compose). GlobalScope and a home-made CoroutineScope without cancellation are banned: the work outlives the screen and fails on dead state (ADR-002)."
+    severity: critical
+  - id: viewmodel-holds-no-context
+    description: "A ViewModel never holds a Context, an Activity, a View or composable state. If a resource is needed, the value is passed in from outside or applicationContext is taken through AndroidViewModel (ADR-002)."
+    severity: critical
+  - id: side-effect-in-composable-body
+    description: "Side effects (starting a load, subscribing, logging, navigation) belong in LaunchedEffect/DisposableEffect/SideEffect rather than in the composable body: the body runs on every recomposition (ADR-002)."
+    severity: critical
+
+  # ── Data and screen states ──
+  - id: three-states-on-load
+    description: "Every data load handles three states: loading, error, empty result. A missing error branch is a defect: the user is left with an endless spinner (ADR-003)."
+    severity: warning
+  - id: io-off-main-thread
+    description: "Network and disk operations run on Dispatchers.IO (withContext), not on main. Heavy work on the main thread is an ANR (ADR-004)."
+    severity: critical
+  - id: money-in-minor-units
+    description: "Money is stored and passed as a whole number of cents (Long). Float/Double and arithmetic over dollars are banned; formatting goes only through Money.formatCents (ADR-005)."
+    severity: critical
+
+  # ── Lists and recomposition ──
+  - id: stable-list-keys
+    description: "items() in a LazyColumn/LazyRow carries a key holding a stable element identifier. Without a key Compose matches elements by position: when the list changes, state and animations stick to the wrong element (ADR-003)."
+    severity: warning
+
+  # ── Resources and strings ──
+  - id: text-via-string-resources
+    description: "User-facing text is set through stringResource(R.string...) rather than as a string literal in a composable (ADR-006)."
+    severity: comment
+  - id: routes-from-constants
+    description: "Navigation routes are never written as strings inside a composable — only constants from ui/navigation/Routes (ADR-006)."
+    severity: comment
+
+  # ── Odds and ends ──
+  - id: boolean-prefix-naming
+    description: "Boolean fields and states take a predicate prefix is/has/with (loading → isLoading). New and changed code only."
+    severity: comment
+
+dont_flag:
+  - "No Hilt/Koin — hand-rolled DI in Application is a conscious decision of the team, do not propose a migration"
+  - "A composable without @Preview is not something we require"
+  - "Test tags and locators (testTag) are the testers' area: we do not comment on their naming or uniqueness"
+  - "No unit tests on a ViewModel — tests are optional here"
+
+ignore:
+  - "**/test/**"
+  - "**/androidTest/**"
+  - "**/build/**"
+  - "**/*.png"
+  - "**/*.webp"
+
+review_prompt:
+  mode: extend
+  text: |
+    This is the mobile storefront app, so also look at:
+    - What happens on a screen rotation and when the app goes to the background mid-load.
+    - Data coming from external links and deep links: nobody has validated it.
+    - How the screen behaves on an empty or partial API response — the catalogue must stay alive.
+    Leave purely stylistic things and whatever ktlint/detekt catches alone.
