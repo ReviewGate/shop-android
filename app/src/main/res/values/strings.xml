@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Shelf</string>
+
+    <string name="catalog_title">Catalogue</string>
+    <string name="catalog_search_hint">Name or brand</string>
+    <string name="catalog_state_loading">Loading products</string>
+    <string name="catalog_state_error_title">Could not load the catalogue</string>
+    <string name="catalog_state_error_retry">Retry</string>
+    <string name="catalog_state_empty_title">Nothing found</string>
+    <string name="catalog_results_count">Products found: %1$d</string>
+    <string name="catalog_card_old_price">Price without the discount</string>
+    <string name="catalog_card_unavailable">Out of stock</string>
+    <string name="catalog_card_add">Add to cart</string>
+
+    <string name="cart_title">Cart</string>
+    <string name="cart_badge_label">Cart, items: %1$d</string>
+    <string name="cart_state_empty_title">Your cart is empty</string>
+    <string name="cart_summary_total">Total</string>
+</resources>
