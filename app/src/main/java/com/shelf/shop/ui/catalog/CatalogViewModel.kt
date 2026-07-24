@@ -32,17 +32,30 @@ class CatalogViewModel(private val repository: CatalogRepository) : ViewModel() 
 
     private var searchJob: Job? = null
 
+    private var query: String = ""
+    private var brand: String? = null
+
     init {
-        search("")
+        reload()
     }
 
-    fun search(query: String) {
-        // The previous search is cancelled: only the result of the latest input matters.
+    fun search(value: String) {
+        query = value
+        reload()
+    }
+
+    fun filterByBrand(value: String?) {
+        brand = value
+        reload()
+    }
+
+    private fun reload() {
+        // The previous request is cancelled: only the result of the latest input matters.
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             _state.value = CatalogState.Loading
-            _state.value = runCatching { repository.searchProducts(query) }
+            _state.value = runCatching { repository.searchProducts(query, brand) }
                 .fold(
                     onSuccess = { CatalogState.Ready(it) },
                     onFailure = { CatalogState.Error },

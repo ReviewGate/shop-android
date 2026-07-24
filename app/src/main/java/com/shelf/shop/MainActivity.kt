@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
 
                                 CatalogScreen(
                                     viewModel = catalogViewModel,
+                                    repository = app.catalogRepository,
                                     onAddToCart = cartViewModel::addItem,
                                 )
                             }

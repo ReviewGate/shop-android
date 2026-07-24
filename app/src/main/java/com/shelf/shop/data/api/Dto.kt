@@ -18,6 +18,9 @@ data class ProductDto(
 data class ProductListDto(val items: List<ProductDto>)
 
 @Serializable
+data class BrandListDto(val brands: List<String>)
+
+@Serializable
 data class CartItemDto(
     @SerialName("product_id") val productId: String,
     val title: String,
