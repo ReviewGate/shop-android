@@ -19,16 +19,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shelf.shop.R
-import com.shelf.shop.data.CatalogRepository
 
 @Composable
 fun CatalogScreen(
     viewModel: CatalogViewModel,
-    repository: CatalogRepository,
     onAddToCart: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val brands by viewModel.brands.collectAsStateWithLifecycle()
+    val activeBrand by viewModel.activeBrand.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
 
     Column(modifier = modifier.padding(16.dp)) {
@@ -45,7 +45,8 @@ fun CatalogScreen(
         )
 
         BrandFilter(
-            repository = repository,
+            brands = brands,
+            active = activeBrand,
             onBrandSelected = viewModel::filterByBrand,
         )
 
@@ -67,7 +68,7 @@ fun CatalogScreen(
                 Text(text = stringResource(R.string.catalog_results_count, countLabel))
 
                 LazyColumn {
-                    items(current.products) { product ->
+                    items(current.products, key = { it.id }) { product ->
                         ProductCard(product = product, onAddToCart = onAddToCart)
                     }
                 }

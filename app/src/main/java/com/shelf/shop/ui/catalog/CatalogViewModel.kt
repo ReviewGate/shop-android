@@ -11,6 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** The brand list state: the filter no longer fetches anything itself (ADR-001). */
+sealed interface BrandsState {
+    data object Loading : BrandsState
+    data object Error : BrandsState
+    data class Ready(val brands: List<String>) : BrandsState
+}
+
 /** The catalogue screen state: three branches — loading, error, ready (ADR-003). */
 sealed interface CatalogState {
     data object Loading : CatalogState
@@ -30,13 +37,30 @@ class CatalogViewModel(private val repository: CatalogRepository) : ViewModel() 
     private val _state = MutableStateFlow<CatalogState>(CatalogState.Loading)
     val state: StateFlow<CatalogState> = _state.asStateFlow()
 
+    private val _brands = MutableStateFlow<BrandsState>(BrandsState.Loading)
+    val brands: StateFlow<BrandsState> = _brands.asStateFlow()
+
     private var searchJob: Job? = null
 
     private var query: String = ""
     private var brand: String? = null
 
+    private var _activeBrand = MutableStateFlow<String?>(null)
+    val activeBrand: StateFlow<String?> = _activeBrand.asStateFlow()
+
     init {
         reload()
+        loadBrands()
+    }
+
+    private fun loadBrands() {
+        viewModelScope.launch {
+            _brands.value = runCatching { repository.fetchBrands() }
+                .fold(
+                    onSuccess = { BrandsState.Ready(it) },
+                    onFailure = { BrandsState.Error },
+                )
+        }
     }
 
     fun search(value: String) {
@@ -45,7 +69,8 @@ class CatalogViewModel(private val repository: CatalogRepository) : ViewModel() 
     }
 
     fun filterByBrand(value: String?) {
-        brand = value
+        brand = if (brand == value) null else value
+        _activeBrand.value = brand
         reload()
     }
 
