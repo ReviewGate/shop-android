@@ -27,6 +27,8 @@ fun CatalogScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val brands by viewModel.brands.collectAsStateWithLifecycle()
+    val activeBrand by viewModel.activeBrand.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
 
     Column(modifier = modifier.padding(16.dp)) {
@@ -40,6 +42,12 @@ fun CatalogScreen(
             },
             placeholder = { Text(text = stringResource(R.string.catalog_search_hint)) },
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        BrandFilter(
+            brands = brands,
+            active = activeBrand,
+            onBrandSelected = viewModel::filterByBrand,
         )
 
         when (val current = state) {

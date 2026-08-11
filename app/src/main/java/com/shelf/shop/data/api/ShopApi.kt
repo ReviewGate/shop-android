@@ -11,8 +11,12 @@ interface ShopApi {
     @GET("catalog/products")
     suspend fun searchProducts(
         @Query("q") query: String,
+        @Query("brand") brand: String? = null,
         @Query("limit") limit: Int = PAGE_SIZE,
     ): ProductListDto
+
+    @GET("catalog/brands")
+    suspend fun fetchBrands(): BrandListDto
 
     @GET("cart")
     suspend fun fetchCart(): CartDto

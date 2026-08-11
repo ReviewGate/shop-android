@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Shelf</string>
 
+    <string name="catalog_filter_brand_all">All</string>
+    <string name="catalog_filter_brand_error">Could not load the brand list</string>
     <string name="catalog_title">Catalogue</string>
     <string name="catalog_search_hint">Name or brand</string>
     <string name="catalog_state_loading">Loading products</string>

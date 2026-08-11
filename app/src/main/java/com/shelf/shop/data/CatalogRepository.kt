@@ -9,8 +9,13 @@ import kotlinx.coroutines.withContext
 /** The catalogue repository: mapping DTO → domain model, I/O on Dispatchers.IO (ADR-004). */
 class CatalogRepository(private val api: ShopApi) {
 
-    suspend fun searchProducts(query: String): List<Product> = withContext(Dispatchers.IO) {
-        api.searchProducts(query).items.map { it.toProduct() }
+    suspend fun searchProducts(query: String, brand: String? = null): List<Product> =
+        withContext(Dispatchers.IO) {
+            api.searchProducts(query, brand).items.map { it.toProduct() }
+        }
+
+    suspend fun fetchBrands(): List<String> = withContext(Dispatchers.IO) {
+        api.fetchBrands().brands
     }
 }
 
